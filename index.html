@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Frames</title>
+<meta name="claude:search" content="An interactive number frames activity for elementary math, with five-frames, ten-frames and double ten-frames filled with red and yellow counters. Students explore freely, build a given number and show it another way, name a number after a quick flash, and find how many more make ten. Teacher settings control the number range, flash time and read-aloud. After each answer a talk prompt asks students to explain how they knew. Works on interactive panels, Chromebooks and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, calm, classroom-ready; big targets, few words.
+   IDEA: the plastic ten-frame mat and two-colour counters on a teacher's table.
+   PICTURE: the frame itself, large and centred, counters that pop in.
+   COLOUR and TYPE: white ground, deep school blue frame, red and yellow counters; Fredoka titles, Andika (built for early readers) body.
+   LAYOUT: modes on top, prompt, big frame, controls, talk card. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1520);--ink:light-dark(#14202e,#eef2f6);--mute:light-dark(#4f5d6e,#a9b6c6);--frame:light-dark(#1d4e89,#5b9be0);--cell:light-dark(#f2f6fb,#1a2431);--soft:light-dark(#e9f0f8,#18212d);--red:#e63946;--yel:#ffc93c;--ok:light-dark(#1b8a4b,#4fd18b);--no:light-dark(#c0392b,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Andika,"Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
+h1{font:600 clamp(30px,5vw,46px)/1.05 Fredoka,Andika,sans-serif;margin:0;color:var(--frame)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;padding:20px max(4vw,16px) 8px;max-width:1100px;margin:auto}
+.seg{display:flex;flex-wrap:wrap;gap:6px;background:var(--soft);padding:5px;border-radius:14px}
+.seg button{min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:transparent;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--frame);color:#fff}
+.sizes span{align-self:center;padding:0 6px 0 8px;color:var(--mute);font-size:15px}
+.modes{max-width:1100px;margin:auto;padding:4px max(4vw,16px)}
+.modes .seg{justify-content:center}
+.modes button{flex:1 1 120px;font-size:18px}
+</style>
+<header class="top">
+  <h1>Number Frames</h1>
+  <div class="seg sizes" role="group" aria-label="Frame size"><span>Frame</span>
+    <button data-size="5">5</button><button data-size="10">10</button><button data-size="20">20</button>
+  </div>
+</header>
+<nav class="modes"><div class="seg" role="group" aria-label="Activity">
+  <button data-mode="explore">Explore</button><button data-mode="build">Build It</button><button data-mode="quick">Quick Look</button><button data-mode="make" id="makeTab">Make 10</button>
+</div>
+<details class="set"><summary>Teacher settings</summary><div class="setgrid">
+  <label>Numbers up to <select id="sMax"></select></label>
+  <label>Quick Look flash <select id="sFlash"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option></select></label>
+  <label>Quick Look counters <select id="sScatter"><option value="0">In order</option><option value="1">Scattered</option></select></label>
+  <label><input type="checkbox" id="sSay"> Read-aloud buttons</label>
+  <label><input type="checkbox" id="sStars"> Show stars</label>
+</div></details>
+</nav>
+<style>
+.set{margin:10px auto 0;max-width:760px;text-align:left}
+.set summary{cursor:pointer;color:var(--mute);font-weight:700;min-height:32px;padding-top:4px;text-align:right}
+.setgrid{display:flex;flex-wrap:wrap;gap:12px 22px;background:var(--soft);border-radius:14px;padding:14px 18px;margin-top:6px}
+.setgrid label{display:flex;align-items:center;gap:8px;font-size:16px}
+.setgrid select{font:inherit;font-size:16px;min-height:40px;border-radius:8px;padding:4px 8px;border:2px solid var(--frame);background:var(--bg);color:var(--ink)}
+.setgrid input{width:22px;height:22px;accent-color:var(--frame)}
+.say{width:48px;height:48px;border-radius:50%;border:3px solid var(--frame);background:var(--bg);display:inline-grid;place-items:center;vertical-align:middle;flex:none}
+.say svg{width:24px;height:24px}
+.prow{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+</style>
+
+<style>
+main{max-width:1100px;margin:auto;padding:4px max(4vw,16px) 40px;display:grid;gap:12px;justify-items:center;text-align:center}
+.prompt{font:600 clamp(24px,4vw,36px)/1.15 Fredoka,Andika,sans-serif;margin:6px 0 0;min-height:1.2em}
+.prompt b{display:inline-block;min-width:1.4em;padding:0 .25em;margin-left:.15em;border-radius:12px;background:var(--yel);color:#14202e;font-size:1.3em}
+.frames{position:relative;display:grid;gap:clamp(10px,2vw,20px);justify-items:center}
+.frame{display:grid;grid-template-columns:repeat(5,var(--s));gap:0;border:6px solid var(--frame);border-radius:10px;background:var(--frame);--s:min(clamp(52px,14vw,104px),max(52px,11vh))}
+.frame button{width:var(--s);height:var(--s);border:0;margin:0;background:var(--cell);display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--frame);border-radius:0;padding:0}
+.frame button:disabled{cursor:default}
+.c{width:72%;height:72%;border-radius:50%;animation:pop .22s ease-out}
+.c.r{background:radial-gradient(circle at 35% 30%,#ff8a92,var(--red) 55%,#b3202d);box-shadow:0 3px 0 #8f1822}
+.c.y{background:radial-gradient(circle at 35% 30%,#fff1b8,var(--yel) 55%,#d99a00);box-shadow:0 3px 0 #a87700}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.cover{position:absolute;inset:-8px;border-radius:14px;background:var(--frame);display:grid;place-items:center;color:#fff;font:600 28px Fredoka,sans-serif}
+.cover[hidden]{display:none}
+</style>
+<main>
+  <div class="prow"><p class="prompt" id="prompt" aria-live="polite"></p><button class="say" data-act="say" aria-label="Read it to me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="var(--frame)"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="var(--frame)" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button></div>
+  <div class="frames" id="frames"></div>
+
+<style>
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{min-height:52px;padding:8px 22px;border-radius:14px;border:3px solid var(--frame);background:var(--bg);font-weight:700;font-size:18px}
+.btn.main{background:var(--frame);color:#fff}
+.btn.dot{display:inline-flex;align-items:center;gap:8px}
+.btn.dot i{width:22px;height:22px;border-radius:50%;display:inline-block}
+.btn[aria-pressed=true]{box-shadow:0 0 0 4px var(--yel)}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,90px));gap:12px;justify-content:center}
+.choices button{min-height:76px;border-radius:16px;border:3px solid var(--frame);background:var(--bg);font:600 34px Fredoka,sans-serif}
+.choices button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.wrong{opacity:.35}
+.count{font:600 clamp(36px,6vw,52px)/1 Fredoka,sans-serif;color:var(--frame)}
+.count small{display:block;font:17px Andika,sans-serif;color:var(--mute);margin-top:6px}
+.fb{font-size:21px;font-weight:700;margin:0}.fb:empty{display:none}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+.talk{width:min(620px,100%);background:var(--soft);border-radius:18px;padding:16px 20px;text-align:left;display:flex;gap:14px;align-items:flex-start}
+.talk svg{flex:none;width:40px;height:40px}
+.talk p{margin:0;font-size:19px}
+.talk strong{display:block;font-size:15px;color:var(--mute);font-weight:700}
+.score{color:var(--mute);font-size:15px;margin:0}
+</style>
+  <div id="extra" style="display:grid;gap:14px;justify-items:center;width:100%"></div>
+  <p class="fb" id="fb" aria-live="polite"></p>
+  <div class="ctrls" id="ctrls"></div>
+  <div class="talk" id="talk" hidden>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 8h28a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H16l-8 7v-7H6a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" fill="var(--frame)"/><circle cx="13" cy="19" r="2.5" fill="#fff"/><circle cx="20" cy="19" r="2.5" fill="#fff"/><circle cx="27" cy="19" r="2.5" fill="#fff"/></svg>
+    <div style="flex:1"><strong id="talkHead">Tell a partner</strong><p id="talkText"></p></div>
+    <button class="say" data-act="saytalk" aria-label="Read the question to me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="var(--frame)"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="var(--frame)" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  </div>
+  <p class="score" id="score"></p>
+</main>
+
+<style>
+.notes{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+.notes details{background:var(--soft);border-radius:14px;padding:12px 18px}
+.notes summary{font-weight:700;cursor:pointer;min-height:32px}
+.notes ul{margin:8px 0 4px;padding-left:20px}.notes li{margin:4px 0}
+</style>
+<section class="notes"><details><summary>Teacher notes</summary><ul>
+  <li><b>Explore:</b> free building. Keep "Show number" off so students count and talk first. Two colors show addition (red + yellow).</li>
+  <li><b>Build It:</b> students show a number, then check. Then "Show it another way" asks for the same number built differently (try two colors). Ask: "What changed? What stayed the same?"</li>
+  <li><b>Quick Look:</b> the frame flashes, then hides. Students see groups (5 and some more) instead of counting by ones. Start "In order"; switch to "Scattered" when they are ready for a challenge.</li>
+  <li><b>Teacher settings:</b> keep numbers small for younger students, slow down the flash, and turn on read-aloud for non-readers. Settings are saved on this device.</li>
+  <li><b>Make 10:</b> red counters are already there. Students add yellow counters until the frame is full, then the number sentence fills in (6 + 4 = 10). With the 5 or 20 frame it becomes Make 5 or Make 20. Ask: "How did you know how many to add?"</li>
+  <li>The talk prompt after each answer is the point: students explain how they saw it before moving on.</li>
+</ul></details></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={mode:'explore',size:10,color:1,cells:[],show:false,lock:false,stars:0,target:0,n:0,choices:[],picked:null,flashed:false,covered:false,timer:0,wrong:[],ways:[],solved:false,
+  set:{max:0,flash:2,scatter:0,say:true,stars:true}};
+try{Object.assign(S.set,JSON.parse(localStorage.getItem('nf-set')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('nf-set',JSON.stringify(S.set))}catch(e){}};
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const hi=()=>S.set.max&&S.set.max<S.size?S.set.max:S.size;
+const TALK={
+  explore:["How many counters? How do you know?","How many empty boxes?","How many more to fill the frame?","Is your number more or less than 5?","Can you see two parts? Name them.","Make the same number a different way. What changed?"],
+  build:["How did you build it? Tell a partner.","I knew it was ___ because ___.","How many empty boxes are left?","How is this way different from your last way?"],
+  quick:["How did you see it so fast?","I saw ___ and ___. That makes ___.","Did you count, or did you see a group?","What would one more look like?"],
+  make:["How did you find the missing part?","___ and ___ make ___.","How did the empty boxes help you?","Say a number sentence that matches."]
+};
+const pick=a=>a[rand(0,a.length-1)];
+const filled=()=>S.cells.filter(Boolean).length;
+const reds=()=>S.cells.filter(c=>c===1).length,yels=()=>S.cells.filter(c=>c===2).length;
+const fillOrder=(n,col)=>{S.cells=Array(S.size).fill(0);for(let i=0;i<n;i++)S.cells[i]=col};
+const fillScatter=n=>{S.cells=Array(S.size).fill(0);shuffle([...Array(S.size).keys()]).slice(0,n).forEach(i=>S.cells[i]=1)};
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/_+/g,' blank ').replace(/\+/g,' plus ').replace(/=/g,' equals '));u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+
+function choicesFor(ans,max){const set=new Set([ans]);let tries=0;while(set.size<4&&tries<100){tries++;const v=ans+rand(-3,3);if(v>=0&&v<=max)set.add(v)}for(let v=0;set.size<4&&v<=max;v++)set.add(v);return [...set].sort((a,b)=>a-b)}
+function setTalk(on,head){$('talk').hidden=!on;if(on){$('talkHead').textContent=head||'Tell a partner';$('talkText').textContent=pick(TALK[S.mode])}}
+function fb(text,cls){const f=$('fb');f.textContent=text;f.className='fb '+(cls||'')}
+
+function newRound(){
+  clearTimeout(S.timer);S.picked=null;S.lock=false;S.covered=false;S.flashed=false;S.wrong=[];S.ways=[];S.solved=false;fb('');setTalk(false);
+  const N=S.size,H=hi();
+  if(S.mode==='explore'){S.cells=Array(N).fill(0);S.show=false;setTalk(true,'Talk about it')}
+  if(S.mode==='build'){let t;do{t=rand(1,H)}while(t===S.target&&H>1);S.target=t;S.cells=Array(N).fill(0)}
+  if(S.mode==='quick'){let t;do{t=rand(1,H)}while(t===S.n&&H>1);S.n=t;S.set.scatter==1?fillScatter(t):fillOrder(t,1);S.choices=choicesFor(t,N);S.covered=true;S.lock=true}
+  if(S.mode==='make'){const top=Math.min(H,N-1);let t;do{t=rand(1,top)}while(t===S.n&&top>1);S.n=t;fillOrder(t,1)}
+  render();
+}
+
+function frameHTML(){
+  const groups=[];for(let g=0;g<S.size;g+=10)groups.push(S.cells.slice(g,g+10).map((c,k)=>({c,i:g+k})));
+  return groups.map(gr=>`<div class="frame">${gr.map(({c,i})=>`<button data-i="${i}" ${S.lock?'disabled':''} aria-label="Box ${i+1}${c?', counter':', empty'}">${c?`<span class="c ${c===1?'r':'y'}"></span>`:''}</button>`).join('')}</div>`).join('')+`<div class="cover" ${S.covered?'':'hidden'}>${S.flashed?'What did you see?':'Ready?'}</div>`;
+}
+const promptText=()=>({explore:'Tap a box to add a counter.',build:(S.ways.length&&!S.solved?`Show ${S.target} a new way.`:`Show ${S.target}.`),quick:S.flashed?'How many counters?':'Look fast! How many?',make:S.solved?`You made ${S.size}!`:`Add yellow counters to make ${S.size}.`})[S.mode];
+
+function render(){
+  document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===S.size));
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+  document.querySelectorAll('.say').forEach(b=>b.hidden=!S.set.say);
+  $('makeTab').textContent='Make '+S.size;
+  $('frames').innerHTML=frameHTML();
+  const N=S.size,p=$('prompt'),c=$('ctrls'),x=$('extra');let ctrl='',ext='';
+  if(S.mode==='explore'){
+    p.textContent=promptText();
+    ctrl=`<button class="btn dot" data-col="1" aria-pressed="${S.color===1}"><i style="background:var(--red)"></i>Red</button><button class="btn dot" data-col="2" aria-pressed="${S.color===2}"><i style="background:var(--yel)"></i>Yellow</button><button class="btn" data-act="clear">Clear</button><button class="btn main" data-act="show">${S.show?'Hide number':'Show number'}</button>`;
+    if(S.show){const r=reds(),y=yels();ext=`<div class="count">${r&&y?`${r} + ${y} = ${r+y}`:filled()}<small>${N-filled()} empty</small></div>`}
+  }
+  if(S.mode==='build'){
+    p.innerHTML=S.ways.length&&!S.solved?`Show <b>${S.target}</b> a new way`:`Show <b>${S.target}</b>`;
+    ctrl=S.solved?`<button class="btn main" data-act="another">Show it another way</button><button class="btn" data-act="next">New number</button>`
+      :`<button class="btn main" data-act="check">Check</button><button class="btn" data-act="clear">Clear</button><button class="btn" data-act="next">New number</button>`;
+    if(S.ways.length)ext=`<p class="score" style="font-size:17px">Ways to show ${S.target}: <b>${S.ways.length}</b></p>`;
+  }
+  if(S.mode==='quick'){
+    p.textContent=promptText();
+    ctrl=S.picked===S.n?`<button class="btn main" data-act="next">Next</button>`:`<button class="btn ${S.flashed?'':'main'}" data-act="flash">${S.flashed?'See it again':'Flash it'}</button>`;
+    if(S.flashed)ext=choiceHTML(S.n);
+  }
+  if(S.mode==='make'){
+    p.innerHTML=S.solved?`You made <b>${N}</b>!`:`Add yellow counters to make <b>${N}</b>`;
+    ext=`<div class="count">${S.n} + ${S.solved?yels():'?'} = ${N}<small>${S.solved?'':'How many will you add?'}</small></div>`;
+    ctrl=S.solved?`<button class="btn main" data-act="next">Next</button>`:`<button class="btn main" data-act="mcheck">Check</button><button class="btn" data-act="mclear">Start over</button>`;
+  }
+  c.innerHTML=ctrl;x.innerHTML=ext;
+  $('score').textContent=S.mode==='explore'||!S.set.stars?'':`Stars this session: ${S.stars}`;
+}
+function choiceHTML(ans){const done=S.picked===ans;return `<div class="choices">${S.choices.map(v=>`<button data-ch="${v}" ${done?'disabled':''} class="${done&&v===ans?'right':''} ${S.wrong.includes(v)?'wrong':''}">${v}</button>`).join('')}</div>`}
+
+function flash(){S.covered=false;S.flashed=true;render();clearTimeout(S.timer);S.timer=setTimeout(()=>{S.covered=true;render()},S.set.flash*1000)}
+function win(msg){S.stars++;fb(msg,'ok');setTalk(true)}
+
+function syncSettings(){
+  const m=$('sMax');m.innerHTML=[`<option value="0">Whole frame (${S.size})</option>`,...[3,5,10,15].filter(v=>v<S.size).map(v=>`<option value="${v}">${v}</option>`)].join('');
+  if(S.set.max&&S.set.max>=S.size)S.set.max=0;
+  m.value=S.set.max;$('sFlash').value=S.set.flash;$('sScatter').value=S.set.scatter;$('sSay').checked=S.set.say;$('sStars').checked=S.set.stars;
+}
+document.querySelector('.setgrid').addEventListener('change',()=>{
+  S.set.max=+$('sMax').value;S.set.flash=+$('sFlash').value;S.set.scatter=+$('sScatter').value;S.set.say=$('sSay').checked;S.set.stars=$('sStars').checked;save();
+  if(S.mode!=='explore')newRound();else render();
+});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.size){S.size=+t.dataset.size;S.target=S.n=0;syncSettings();newRound();return}
+  if(t.dataset.mode){S.mode=t.dataset.mode;newRound();return}
+  if(t.dataset.col){S.color=+t.dataset.col;render();return}
+  if(t.dataset.i!==undefined&&S.mode==='make'){const i=+t.dataset.i;if(i<S.n||S.solved)return;S.cells[i]=S.cells[i]?0:2;fb('');render();return}
+  if(t.dataset.i!==undefined&&!S.lock){const i=+t.dataset.i;S.cells[i]=S.cells[i]?0:S.color;if(S.mode==='build'&&!S.solved){fb('')}render();return}
+  if(t.dataset.ch!==undefined){
+    const v=+t.dataset.ch,ans=S.n;
+    if(v===ans){S.picked=v;S.covered=false;clearTimeout(S.timer);
+      render();win(`Yes! ${ans} counters.`);
+    }else{S.wrong.push(v);render();fb('Not quite. Tap See it again.','no')}
+    return}
+  const a=t.dataset.act;
+  if(a==='say')say(promptText());
+  if(a==='saytalk')say($('talkText').textContent);
+  if(a==='clear'){S.cells=Array(S.size).fill(0);fb('');render()}
+  if(a==='show'){S.show=!S.show;render()}
+  if(a==='next')newRound();
+  if(a==='flash')flash();
+  if(a==='mclear'){fillOrder(S.n,1);fb('');render()}
+  if(a==='mcheck'){const e=S.size-filled();
+    if(e>0){fb(`Not yet. Look for empty boxes.`,'no');return}
+    S.solved=true;render();win(`Yes! ${S.n} and ${yels()} make ${S.size}.`)}
+  if(a==='another'){S.solved=false;S.cells=Array(S.size).fill(0);fb('');setTalk(false);render()}
+  if(a==='check'){const f=filled(),sig=S.cells.join('');
+    if(f!==S.target){fb(`You have ${f}. Do you need more or less?`,'no');return}
+    if(S.ways.includes(sig)){fb('You made that one already. Try a new way!','no');return}
+    S.ways.push(sig);S.solved=true;render();
+    win(S.ways.length>1?`Yes! That is ${S.target} a new way.`:`Yes! That is ${S.target}.`)}
+});
+syncSettings();newRound();
+}
+</script>
+</body>
+</html>
